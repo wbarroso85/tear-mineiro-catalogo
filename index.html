@@ -17,6 +17,7 @@
       --whatsapp: #25d366;
       --whatsapp-dark: #1da851;
       --border: #d9e4dd;
+      --danger: #c0392b;
     }
 
     * {
@@ -115,7 +116,7 @@
     main {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 32px 16px 64px;
+      padding: 32px 16px 110px;
     }
 
     .filters {
@@ -217,179 +218,119 @@
       margin-bottom: 12px;
     }
 
-    .btn-buy {
-      display: block;
-      text-align: center;
+    .btn-add {
+      width: 100%;
+      border: none;
+      cursor: pointer;
       background: var(--primary);
       color: #fff;
-      text-decoration: none;
       font-weight: 600;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border-radius: 8px;
       font-size: 0.95rem;
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.1s;
     }
 
-    .btn-buy:hover {
+    .btn-add:hover {
       background: var(--primary-dark);
     }
 
-    footer {
-      text-align: center;
-      padding: 24px 16px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-  </style>
-</head>
-<body>
-
-  <header>
-    <div class="header-content">
-      <div class="logo-wrap" id="logoWrap">
-        <img
-          src="./logo.png"
-          alt="Logo Tear Mineiro"
-          class="logo"
-          onerror="document.getElementById('logoWrap').style.display='none'"
-        />
-      </div>
-      <div class="header-text">
-        <h1>Tear Mineiro</h1>
-        <p>Tapetes direto de Minas Gerais e artesanatos feitos com carinho. Escolha sua peça e finalize pelo WhatsApp.</p>
-        <a id="heroWhatsapp" class="hero-btn" href="#" target="_blank" rel="noopener">Falar no WhatsApp</a>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <div class="filters">
-      <input
-        type="text"
-        id="searchInput"
-        class="search-input"
-        placeholder="Buscar tapete, modelo ou cor..."
-      />
-    </div>
-
-    <div id="statusMsg" class="status-msg">Carregando catálogo...</div>
-    <section id="catalogGrid" class="grid"></section>
-  </main>
-
-  <footer>
-    © <span id="year"></span> Tear Mineiro — Todos os direitos reservados.
-  </footer>
-
-  <script>
-    // ====== CONFIGURAÇÃO ======
-    const SUPABASE_URL = "https://xtnjamiqvazmxiymewfk.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Q6rcYsl05LuU4bXDcSZEdg_5mB8nyGq";
-    const WHATSAPP_NUMBER = "5567999311079";
-    // ==========================
-
-    const grid = document.getElementById("catalogGrid");
-    const statusMsg = document.getElementById("statusMsg");
-    const searchInput = document.getElementById("searchInput");
-    const heroWhatsapp = document.getElementById("heroWhatsapp");
-
-    document.getElementById("year").textContent = new Date().getFullYear();
-    heroWhatsapp.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Vim pelo catálogo do Tear Mineiro e gostaria de tirar uma dúvida.")}`;
-
-    let produtos = [];
-
-    function formatarPreco(valor) {
-      const numero = Number(valor) || 0;
-      return numero.toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      });
+    .btn-add:active {
+      transform: scale(0.98);
     }
 
-    function escapeHtml(texto) {
-      const div = document.createElement("div");
-      div.textContent = texto ?? "";
-      return div.innerHTML;
+    .btn-add.added {
+      background: var(--whatsapp-dark);
     }
 
-    function renderizarProdutos(lista) {
-      grid.innerHTML = "";
-
-      if (!lista.length) {
-        statusMsg.style.display = "block";
-        statusMsg.textContent = "Nenhum produto encontrado no catálogo.";
-        return;
-      }
-
-      statusMsg.style.display = "none";
-
-      lista.forEach((item) => {
-        const nome = item.nome || item.titulo || "Produto";
-        const preco = item.preco_venda ?? item.preco ?? item.valor ?? 0;
-        const descricao = item.descricao || "";
-        const imagem = item.imagem_url || "";
-
-        const msgZap = encodeURIComponent(
-          `Olá! Tenho interesse no item: *${nome}* (${formatarPreco(preco)}). Ainda está disponível?`
-        );
-        const linkZap = `https://wa.me/${WHATSAPP_NUMBER}?text=${msgZap}`;
-
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-img-wrap">
-            ${
-              imagem
-                ? `<img src="${escapeHtml(imagem)}" alt="${escapeHtml(nome)}" loading="lazy" />`
-                : `<span>Sem foto</span>`
-            }
-          </div>
-          <div class="card-body">
-            <h2 class="card-title">${escapeHtml(nome)}</h2>
-            ${descricao ? `<p class="card-desc">${escapeHtml(descricao)}</p>` : `<p class="card-desc"></p>`}
-            <div class="card-price">${formatarPreco(preco)}</div>
-            <a class="btn-buy" href="${linkZap}" target="_blank" rel="noopener">
-              Pedir pelo WhatsApp
-            </a>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
+    /* Botão flutuante do carrinho */
+    .cart-fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--primary-dark);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(22, 68, 42, 0.35);
+      z-index: 900;
+      transition: transform 0.15s, background 0.2s;
     }
 
-    async function carregarCatalogo() {
-      try {
-        const url = `${SUPABASE_URL}/rest/v1/catalogo_publico?select=*`;
-        const resp = await fetch(url, {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-          },
-        });
-
-        if (!resp.ok) {
-          throw new Error(`Erro HTTP ${resp.status}`);
-        }
-
-        produtos = await resp.json();
-        renderizarProdutos(produtos);
-      } catch (err) {
-        console.error(err);
-        statusMsg.style.display = "block";
-        statusMsg.textContent = "Não foi possível carregar o catálogo agora. Tente novamente em instantes.";
-      }
+    .cart-fab:hover {
+      background: var(--primary);
+      transform: translateY(-2px);
     }
 
-    searchInput.addEventListener("input", () => {
-      const termo = searchInput.value.trim().toLowerCase();
-      const filtrados = produtos.filter((p) => {
-        const nome = (p.nome || p.titulo || "").toLowerCase();
-        const desc = (p.descricao || "").toLowerCase();
-        return nome.includes(termo) || desc.includes(termo);
-      });
-      renderizarProdutos(filtrados);
-    });
+    .cart-badge {
+      background: var(--whatsapp);
+      color: #fff;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
 
-    carregarCatalogo();
-  </script>
-</body>
-</html>
+    /* Painel lateral do carrinho */
+    .cart-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .cart-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(420px, 100%);
+      height: 100%;
+      background: #fff;
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      box-shadow: -6px 0 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .cart-drawer.open {
+      transform: translateX(0);
+    }
+
+    .cart-header {
+      padding: 18px 20px;
+      background: var(--primary-dark);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cart-header h2 {
+      font-size: 1.15rem;
+    }
+
+    .cart-close {
+      background: transparent;
+      border: none;
