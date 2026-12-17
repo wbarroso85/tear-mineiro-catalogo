@@ -789,7 +789,7 @@
         const produto = {
           id: obterIdProduto(item, index),
           nome: item.nome || item.titulo || "Produto",
-          preco: item.preco_venda ?? item.preco ?? item.valor ?? 0,
+          preco: item.valor_venda ?? item.preco_venda ?? item.preco ?? item.valor ?? 0,
           descricao: item.descricao || "",
           imagem: item.imagem_url || "",
         };
