@@ -18,6 +18,7 @@
       --whatsapp-dark: #1da851;
       --border: #d9e4dd;
       --danger: #c0392b;
+      --warning: #b7791f;
     }
 
     * {
@@ -207,8 +208,19 @@
     .card-desc {
       font-size: 0.9rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       flex: 1;
+    }
+
+    .card-stock {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .card-stock.out {
+      color: var(--danger);
     }
 
     .card-price {
@@ -231,16 +243,25 @@
       transition: background 0.2s, transform 0.1s;
     }
 
-    .btn-add:hover {
+    .btn-add:hover:not(:disabled) {
       background: var(--primary-dark);
     }
 
-    .btn-add:active {
+    .btn-add:active:not(:disabled) {
       transform: scale(0.98);
     }
 
     .btn-add.added {
       background: var(--whatsapp-dark);
+    }
+
+    .btn-add.limit {
+      background: var(--warning);
+    }
+
+    .btn-add:disabled {
+      background: #b9c8bf;
+      cursor: not-allowed;
     }
 
     /* Botão flutuante do carrinho */
@@ -393,6 +414,12 @@
       font-size: 0.85rem;
       color: var(--primary-dark);
       font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .cart-item-stock {
+      font-size: 0.75rem;
+      color: var(--muted);
       margin-bottom: 6px;
     }
 
@@ -417,9 +444,14 @@
       justify-content: center;
     }
 
-    .qty-btn:hover {
+    .qty-btn:hover:not(:disabled) {
       border-color: var(--primary);
       color: var(--primary);
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
 
     .qty-value {
@@ -650,6 +682,57 @@
       return String(item.id ?? item.codigo ?? `${item.nome || item.titulo || "item"}-${index}`);
     }
 
+    function obterEstoque(item) {
+      const bruto =
+        item.quantidade ??
+        item.estoque ??
+        item.qtd ??
+        item.saldo ??
+        item.quantidade_estoque;
+
+      if (bruto === undefined || bruto === null || bruto === "") {
+        return null; // Sem controle de estoque informado na view
+      }
+
+      const num = Number(bruto);
+      return Number.isFinite(num) ? Math.max(0, Math.floor(num)) : null;
+    }
+
+    function sincronizarCarrinhoComEstoque() {
+      const mapaEstoque = new Map();
+      produtos.forEach((item, index) => {
+        mapaEstoque.set(obterIdProduto(item, index), {
+          estoque: obterEstoque(item),
+          preco: Number(item.valor_venda ?? item.preco_venda ?? item.preco ?? item.valor ?? 0) || 0,
+        });
+      });
+
+      let mudou = false;
+      carrinho = carrinho
+        .map((c) => {
+          const info = mapaEstoque.get(c.id);
+          if (!info) return c;
+
+          const atualizado = { ...c, preco: info.preco, estoque: info.estoque };
+          if (info.estoque !== null) {
+            if (info.estoque <= 0) {
+              mudou = true;
+              return null;
+            }
+            if (atualizado.qtd > info.estoque) {
+              atualizado.qtd = info.estoque;
+              mudou = true;
+            }
+          }
+          return atualizado;
+        })
+        .filter(Boolean);
+
+      if (mudou) {
+        salvarCarrinho();
+      }
+    }
+
     function abrirCarrinho() {
       cartOverlay.classList.add("open");
       cartDrawer.classList.add("open");
@@ -662,14 +745,36 @@
 
     function adicionarAoCarrinho(produto, botao) {
       const existente = carrinho.find((c) => c.id === produto.id);
+      const estoque = produto.estoque;
+
+      if (estoque !== null && estoque <= 0) {
+        return;
+      }
+
+      const novaQtd = existente ? existente.qtd + 1 : 1;
+      if (estoque !== null && novaQtd > estoque) {
+        if (botao) {
+          const textoOriginal = botao.textContent;
+          botao.textContent = `Máximo: ${estoque} un.`;
+          botao.classList.add("limit");
+          setTimeout(() => {
+            botao.textContent = textoOriginal;
+            botao.classList.remove("limit");
+          }, 1200);
+        }
+        return;
+      }
+
       if (existente) {
-        existente.qtd += 1;
+        existente.qtd = novaQtd;
+        existente.estoque = estoque;
       } else {
         carrinho.push({
           id: produto.id,
           nome: produto.nome,
           preco: Number(produto.preco) || 0,
           imagem: produto.imagem || "",
+          estoque: estoque,
           qtd: 1,
         });
       }
@@ -692,7 +797,12 @@
       const item = carrinho.find((c) => c.id === id);
       if (!item) return;
 
-      item.qtd += delta;
+      const novaQtd = item.qtd + delta;
+      if (delta > 0 && item.estoque !== null && item.estoque !== undefined && novaQtd > item.estoque) {
+        return;
+      }
+
+      item.qtd = novaQtd;
       if (item.qtd <= 0) {
         carrinho = carrinho.filter((c) => c.id !== id);
       }
@@ -725,6 +835,9 @@
       }
 
       carrinho.forEach((item) => {
+        const temLimite = item.estoque !== null && item.estoque !== undefined;
+        const noLimite = temLimite && item.qtd >= item.estoque;
+
         const row = document.createElement("div");
         row.className = "cart-item";
         row.innerHTML = `
@@ -736,10 +849,11 @@
           <div class="cart-item-info">
             <div class="cart-item-title">${escapeHtml(item.nome)}</div>
             <div class="cart-item-price">${formatarPreco(item.preco * item.qtd)}</div>
+            ${temLimite ? `<div class="cart-item-stock">Disponível: ${item.estoque} un.</div>` : ""}
             <div class="qty-controls">
               <button class="qty-btn" type="button" data-action="minus" data-id="${escapeHtml(item.id)}">-</button>
               <span class="qty-value">${item.qtd}</span>
-              <button class="qty-btn" type="button" data-action="plus" data-id="${escapeHtml(item.id)}">+</button>
+              <button class="qty-btn" type="button" data-action="plus" data-id="${escapeHtml(item.id)}" ${noLimite ? "disabled" : ""}>+</button>
               <button class="btn-remove" type="button" data-action="remove" data-id="${escapeHtml(item.id)}">Remover</button>
             </div>
           </div>
@@ -792,7 +906,10 @@
           preco: item.valor_venda ?? item.preco_venda ?? item.preco ?? item.valor ?? 0,
           descricao: item.descricao || "",
           imagem: item.imagem_url || "",
+          estoque: obterEstoque(item),
         };
+
+        const esgotado = produto.estoque !== null && produto.estoque <= 0;
 
         const card = document.createElement("article");
         card.className = "card";
@@ -807,13 +924,22 @@
           <div class="card-body">
             <h2 class="card-title">${escapeHtml(produto.nome)}</h2>
             ${produto.descricao ? `<p class="card-desc">${escapeHtml(produto.descricao)}</p>` : `<p class="card-desc"></p>`}
+            ${
+              produto.estoque !== null
+                ? `<div class="card-stock ${esgotado ? "out" : ""}">${esgotado ? "Esgotado" : `Disponível: ${produto.estoque} un.`}</div>`
+                : ""
+            }
             <div class="card-price">${formatarPreco(produto.preco)}</div>
-            <button class="btn-add" type="button">Adicionar ao carrinho</button>
+            <button class="btn-add" type="button" ${esgotado ? "disabled" : ""}>
+              ${esgotado ? "Esgotado" : "Adicionar ao carrinho"}
+            </button>
           </div>
         `;
 
         const btnAdd = card.querySelector(".btn-add");
-        btnAdd.addEventListener("click", () => adicionarAoCarrinho(produto, btnAdd));
+        if (!esgotado) {
+          btnAdd.addEventListener("click", () => adicionarAoCarrinho(produto, btnAdd));
+        }
 
         grid.appendChild(card);
       });
@@ -833,6 +959,8 @@
         }
 
         produtos = await resp.json();
+        sincronizarCarrinhoComEstoque();
+        renderizarCarrinho();
         renderizarProdutos(produtos);
       } catch (err) {
         console.error(err);
