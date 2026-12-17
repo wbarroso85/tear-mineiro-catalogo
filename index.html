@@ -35,33 +35,47 @@
     header {
       background: linear-gradient(135deg, var(--primary-dark), var(--accent));
       color: #fff;
-      text-align: center;
-      padding: 40px 20px 38px;
+      padding: 36px 20px;
+    }
+
+    .header-content {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
     }
 
     .logo-wrap {
-      margin-bottom: 14px;
+      flex-shrink: 0;
     }
 
     .logo {
-      width: 96px;
-      height: 96px;
+      width: 112px;
+      height: 112px;
       object-fit: cover;
       border-radius: 50%;
       border: 3px solid rgba(255, 255, 255, 0.85);
       background: #fff;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      display: block;
     }
 
-    header h1 {
+    .header-text {
+      max-width: 560px;
+      text-align: left;
+    }
+
+    .header-text h1 {
       font-size: 2rem;
       letter-spacing: 0.5px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
-    header p {
-      max-width: 560px;
-      margin: 0 auto 20px;
+    .header-text p {
+      margin-bottom: 16px;
       color: #e4f1e9;
       font-size: 1rem;
     }
@@ -72,13 +86,30 @@
       color: #fff;
       text-decoration: none;
       font-weight: 600;
-      padding: 12px 24px;
+      padding: 11px 24px;
       border-radius: 999px;
       transition: background 0.2s;
     }
 
     .hero-btn:hover {
       background: var(--whatsapp-dark);
+    }
+
+    @media (max-width: 600px) {
+      .header-content {
+        flex-direction: column;
+        text-align: center;
+        gap: 16px;
+      }
+
+      .header-text {
+        text-align: center;
+      }
+
+      .logo {
+        width: 96px;
+        height: 96px;
+      }
     }
 
     main {
@@ -167,194 +198,4 @@
     }
 
     .card-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .card-desc {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-      flex: 1;
-    }
-
-    .card-price {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--primary-dark);
-      margin-bottom: 12px;
-    }
-
-    .btn-buy {
-      display: block;
-      text-align: center;
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      font-weight: 600;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      transition: background 0.2s;
-    }
-
-    .btn-buy:hover {
-      background: var(--primary-dark);
-    }
-
-    footer {
-      text-align: center;
-      padding: 24px 16px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-  </style>
-</head>
-<body>
-
-  <header>
-    <div class="logo-wrap" id="logoWrap">
-      <img
-        src="./logo.png"
-        alt="Logo Tear Mineiro"
-        class="logo"
-        onerror="document.getElementById('logoWrap').style.display='none'"
-      />
-    </div>
-    <h1>Tear Mineiro</h1>
-    <p>Tapetes direto de Minas Gerais e artesanatos feitos com carinho. Escolha sua peça e finalize pelo WhatsApp.</p>
-    <a id="heroWhatsapp" class="hero-btn" href="#" target="_blank" rel="noopener">Falar no WhatsApp</a>
-  </header>
-
-  <main>
-    <div class="filters">
-      <input
-        type="text"
-        id="searchInput"
-        class="search-input"
-        placeholder="Buscar tapete, modelo ou cor..."
-      />
-    </div>
-
-    <div id="statusMsg" class="status-msg">Carregando catálogo...</div>
-    <section id="catalogGrid" class="grid"></section>
-  </main>
-
-  <footer>
-    © <span id="year"></span> Tear Mineiro — Todos os direitos reservados.
-  </footer>
-
-  <script>
-    // ====== CONFIGURAÇÃO (troque apenas URL e WhatsApp) ======
-    const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Q6rcYsl05LuU4bXDcSZEdg_5mB8nyGq";
-    const WHATSAPP_NUMBER = "5567999311079"; // DDI + DDD + número (só dígitos)
-    // =========================================================
-
-    const grid = document.getElementById("catalogGrid");
-    const statusMsg = document.getElementById("statusMsg");
-    const searchInput = document.getElementById("searchInput");
-    const heroWhatsapp = document.getElementById("heroWhatsapp");
-
-    document.getElementById("year").textContent = new Date().getFullYear();
-    heroWhatsapp.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Vim pelo catálogo do Tear Mineiro e gostaria de tirar uma dúvida.")}`;
-
-    let produtos = [];
-
-    function formatarPreco(valor) {
-      const numero = Number(valor) || 0;
-      return numero.toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      });
-    }
-
-    function escapeHtml(texto) {
-      const div = document.createElement("div");
-      div.textContent = texto ?? "";
-      return div.innerHTML;
-    }
-
-    function renderizarProdutos(lista) {
-      grid.innerHTML = "";
-
-      if (!lista.length) {
-        statusMsg.style.display = "block";
-        statusMsg.textContent = "Nenhum produto encontrado no catálogo.";
-        return;
-      }
-
-      statusMsg.style.display = "none";
-
-      lista.forEach((item) => {
-        const nome = item.nome || item.titulo || "Produto";
-        const preco = item.preco_venda ?? item.preco ?? item.valor ?? 0;
-        const descricao = item.descricao || "";
-        const imagem = item.imagem_url || "";
-
-        const msgZap = encodeURIComponent(
-          `Olá! Tenho interesse no item: *${nome}* (${formatarPreco(preco)}). Ainda está disponível?`
-        );
-        const linkZap = `https://wa.me/${WHATSAPP_NUMBER}?text=${msgZap}`;
-
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-img-wrap">
-            ${
-              imagem
-                ? `<img src="${escapeHtml(imagem)}" alt="${escapeHtml(nome)}" loading="lazy" />`
-                : `<span>Sem foto</span>`
-            }
-          </div>
-          <div class="card-body">
-            <h2 class="card-title">${escapeHtml(nome)}</h2>
-            ${descricao ? `<p class="card-desc">${escapeHtml(descricao)}</p>` : `<p class="card-desc"></p>`}
-            <div class="card-price">${formatarPreco(preco)}</div>
-            <a class="btn-buy" href="${linkZap}" target="_blank" rel="noopener">
-              Pedir pelo WhatsApp
-            </a>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    async function carregarCatalogo() {
-      try {
-        const url = `${SUPABASE_URL}/rest/v1/catalogo_publico?select=*`;
-        const resp = await fetch(url, {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-          },
-        });
-
-        if (!resp.ok) {
-          throw new Error(`Erro HTTP ${resp.status}`);
-        }
-
-        produtos = await resp.json();
-        renderizarProdutos(produtos);
-      } catch (err) {
-        console.error(err);
-        statusMsg.style.display = "block";
-        statusMsg.textContent = "Não foi possível carregar o catálogo agora. Tente novamente em instantes.";
-      }
-    }
-
-    searchInput.addEventListener("input", () => {
-      const termo = searchInput.value.trim().toLowerCase();
-      const filtrados = produtos.filter((p) => {
-        const nome = (p.nome || p.titulo || "").toLowerCase();
-        const desc = (p.descricao || "").toLowerCase();
-        return nome.includes(termo) || desc.includes(termo);
-      });
-      renderizarProdutos(filtrados);
-    });
-
-    carregarCatalogo();
-  </script>
-</body>
-</html>
+      font-
